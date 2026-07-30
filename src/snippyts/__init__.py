@@ -2,7 +2,9 @@ import csv
 import json
 import yaml
 import os
+import re
 import sys
+import time
 from collections.abc import Iterable
 from collections import namedtuple, OrderedDict
 from copy import deepcopy as cp
@@ -12,8 +14,9 @@ from pickle import (
     dump as pdump,
     load as pload
 )
-from typing import Any, Callable, Dict, Iterable, List
+from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import urlparse
+from unidecode import unidecode
 
 from .trie import (
     test as test_trie,
@@ -32,6 +35,8 @@ from .vocabulary_tools import (
     StringMatcher,
 )
 
+BLANKS = re.compile(" {2,}")
+NON_ALNUM = re.compile("[^A-Za-z0-9]", re.IGNORECASE)
 
 class NotAUrlError(ValueError):
     pass
@@ -41,6 +46,61 @@ class ConnectionFailedError(RuntimeError):
     
 class HtmlDocumentParseError(RuntimeError):
     pass
+
+class ExcludedMiddleError(ValueError): ...
+
+
+def is_nothing(obj: Any) -> bool:
+    """
+
+    Verifies that the input expresses no useful information or
+    conveys zero actual information.
+
+    This lack of information is defined as:
+    1. An empty string.
+    2. A zero value.
+    3. A null string.
+    4. A numpy.NaN value.
+    5. An empty list.
+    6. An empty set.
+    7. An empty dictionary.
+    8. A Boolean value.
+
+    Parameters
+    ----------
+    obj: Any
+
+    Returns
+    -------
+    bool
+
+    Examples
+    --------
+    >>> is_nothing([])
+    True
+
+    >>> is_nothing(set([]))
+    True
+
+    >>> is_nothing(dict([]))
+    True
+
+    >>> is_nothing([1, 3, 4])
+    False
+    """
+    if isinstance(obj, Iterable):
+        return True if len(obj) == 0 else False
+
+    if isinstance(obj, str):
+        return False if obj.strip() else True
+
+    if isinstance(obj, int) or isinstance(obj, float):
+        return True if int(obj - 3) == -3 else False
+
+    if isinstance(obj, bool):
+        return False if bool else True
+
+    return True if obj is None else False
 
 
 def is_url(url: str) -> bool:
@@ -64,20 +124,13 @@ def is_url(url: str) -> bool:
     bool
         True if the input string is a valid URL, False otherwise.
     
-    Raises
-    ------
-    NotAUrlError
-        If the string is not a URL, it raises a NotAUrlError.
-    
     Examples
     --------
     >>> is_url("https://www.google.com")
     True
 
-    >>> try:
-    ...   is_url("not a url")
-    ... except NotAUrlError:
-    ...   assert True
+    >>> is_url("not a url")
+    False
     """
     
     try:
@@ -86,7 +139,6 @@ def is_url(url: str) -> bool:
         assert all([result.scheme, result.netloc])
         return True
     except Exception:
-        raise NotAUrlError()
         return False
 
 
@@ -753,6 +805,139 @@ def defolder(path: str) -> str:
         return os.path.realpath(os.path.join(target, filename))
     else:
         return os.path.realpath(target)
+
+
+def timestamp(
+    when: Optional[time.struct_time | float] = None,
+    seconds: bool = True
+) -> str:
+    """
+    Returns a standard-format string denoting a specific time.
+    
+    - YYYYMMDD
+    - YYYYMMDD-HHMMSS
+
+    Defaults to execution time but can be set through the "when" parameter.
+
+    Parameters
+    ----------
+    when: Optional[time.struct_time | float] = None
+        When set to a `float` (as returned by `time.time()`) or a 
+        `time.struct_time` (as returned by `time.localtime()`), this value is 
+        used to set the relative date of the timestamp returned by this 
+        function.
+    
+    seconds: Optional[bool] = True
+        When set to True, the longer timestamp with a granularity at the level 
+        of seconds is returned.
+    
+    Returns
+    -------
+    str: ...
+
+    Examples
+    --------
+    """
+    if isinstance(when, float):
+        when = time.localtime(when)
+    now = when if when else time.localtime()
+    
+    if seconds:
+        return (
+            f"{now.tm_year:0>4}{now.tm_mon:0>2}{now.tm_mday:0>2}"
+            f"_{now.tm_hour:0>2}{now.tm_min:0>2}{now.tm_sec:0>2}"
+        )
+    else:
+        return (
+            f"{now.tm_year:0>2}{now.tm_mon:0>2}{now.tm_mday:0>2}"
+        )
+    
+
+def stripstring(
+    text: str,
+    lowercase: bool = True,
+    strip: bool = True,
+    ascii: bool = True,
+    blank_nonalpha: bool = True,
+    collapse_blanks: bool = True
+) -> str:
+    """
+    Returns a cleaned copy of the input string.
+
+    The input string is processed through the following pipeline:
+
+    1. Lowercased, unless `lowercase` is set to False.
+    2. Unicode-decoded into ASCII, unless `ascii` is set to False.
+    3. Any leading or trailing non-alphanumeric characters are removed,
+       unless `strip` is set to False.
+    4. Any remaining non-alphanumeric characters are replaced with a single
+       whitespace, unless `blank_nonalpha` is set to False.
+    5. Any sequence of two or more adjacent whitespaces is collapsed into a
+       single whitespace, unless `collapse_blanks` is set to False.
+
+    Parameters
+    ----------
+    text: str
+        The string to clean.
+    lowercase: bool = True
+        When set to True, the input string is lowercased.
+    strip: bool = True
+        When set to True, leading and trailing non-alphanumeric characters
+        are removed.
+    ascii: bool = True
+        When set to True, non-ASCII characters are transliterated into their
+        closest ASCII equivalents.
+    blank_nonalpha: bool = True
+        When set to True, non-alphanumeric characters are replaced with a
+        single whitespace.
+    collapse_blanks: bool = True
+        When set to True, sequences of two or more adjacent whitespaces are
+        collapsed into a single whitespace.
+
+    Returns
+    -------
+    str
+        A cleaned copy of the input string.
+
+    Examples
+    --------
+    >>> stripstring(" . . .!alpha")
+    'alpha'
+
+    >>> stripstring("321_ALPHA??_", blank_nonalpha=False)
+    '321_alpha'
+
+    >>> stripstring("this..is.a.test")
+    'this is a test'
+    """
+    def _strip(text: str, left: bool = True, right: bool = True) -> str:
+        letters = list(text)
+        while True:
+            left, right = False, False
+            if not letters[0].isalnum():
+                letters.pop(0)
+                left = True
+            if not letters[-1].isalnum():
+                letters.pop()
+                right = True
+            if not (left or right):
+                break
+        return "".join(letters)
+
+    def _collapse_blanks(text: str) -> str:
+        return BLANKS.sub(" ", text)
+
+    if lowercase:
+        text = text.lower()
+    if ascii:
+        text = unidecode(text)
+    if strip:
+        text = _strip(text)
+    if blank_nonalpha:
+        text = NON_ALNUM.sub(" ", text)
+    if collapse_blanks:
+        text = _collapse_blanks(text)
+    return text
 
 
 from .cachionary import Cachionary
