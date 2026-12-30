@@ -1,8 +1,13 @@
 from collections.abc import Iterable
 from doctest import testmod
-from typing import Iterable as IterableType, Union
+from typing import Iterable as IterableType, List, Union
 
 import numpy as np
+from nltk import (
+    download,
+    sent_tokenize as splitter,
+    wordpunct_tokenize as tokenizer
+)
 from statistics import quantiles
 
 from .utilities import (
@@ -11,6 +16,12 @@ from .utilities import (
     smart_cast_number,
     tryline
 )
+
+try:
+    splitter("")
+except Exception:
+    download('punkt_tab')
+    splitter("")
 
 
 class KBinsEncoder:
@@ -184,6 +195,173 @@ class KBinsEncoder:
         """
         self.fit(x)
         return self.transform(x)
+
+
+def _extract_words(text: str, pad: bool) -> List[str]:
+    words = []
+    for token in tokenizer(text):
+        is_alpha = token.isalpha()
+        if is_alpha or pad:
+            words.append(token if is_alpha else "#")
+    return words
+
+    
+class Text:
+
+    def __init__(self) -> None:
+        return
+
+    @classmethod
+    def tokens(self, text: str | List[str]) -> List[str] | List[List[str]]:
+        """
+        If the input is a string, it splits it into a flat list of tokens using
+        NLTK's `wordpunct_tokenize`, separating words, numbers and punctuation.
+        If the input is a list of strings, it assumes each string is a full
+        document and tokenizes each element independently.
+        Therefore, in the latter case the return type is `List[List[str]]`, 
+        where the outer list has the same length as the input collection.
+
+        Parameters
+        ----------
+        text : str | List[str]
+            The text (or collection of texts) to tokenize.
+
+        Examples
+        --------
+        >>> Text.tokens("alpha beta gamma")
+        ['alpha', 'beta', 'gamma']
+
+        >>> Text.tokens(["alpha beta gamma"])
+        [['alpha', 'beta', 'gamma']]
+
+        >>> Text.tokens(["alpha beta", "gamma"])
+        [['alpha', 'beta'], ['gamma']]
+
+        >>> Text.tokens(["# ?", "."])
+        [['#', '?'], ['.']]
+
+        >>> try:
+        ...   Text.tokens(["alpha beta", "gamma", None])
+        ...   assert False
+        ... except ValueError:
+        ...   assert True
+
+        >>> try:
+        ...   Text.tokens(["alpha beta", 3, "gamma"])
+        ...   assert False
+        ... except ValueError:
+        ...   assert True
+        """
+        if isinstance(text, str):
+            return tokenizer(text)
+        elif (
+            isinstance(text, list)
+            and all(isinstance(element, str) for element in text)
+        ):
+            return [tokenizer(element) for element in text]
+        else:
+            raise ValueError(
+                f"Expected 'str' or 'List[str]' input, got '{type(text)}'"
+            )
+
+    @classmethod
+    def words(
+        self,
+        text: str | List[str],
+        pad: bool = True
+    ) -> List[str] | List[List[str]]:
+        """
+        If the input is a string, it parses all tokens in that string and keeps only the
+        alphabetic ones. Non-alphabetic tokens are replaced by `'#'` when `pad` is `True`,
+        so that the output has the same length as the tokenized input.
+        If the input is a list of strings, it assumes each string is a full document and
+        applies the same logic to each element.
+        Therefore, in the latter case the return type is `List[List[str]]`, where the outer
+        list has the same length as the input collection.
+
+        Parameters
+        ----------
+        text : str | List[str]
+            The text (or collection of texts) to extract the words from.
+        pad : bool, default=True
+            If `True`, non-alphabetic tokens are replaced by `'#'` so the output length
+            matches the input length; if `False`, they are dropped.
+
+        Examples
+        --------
+        >>> Text.tokens("alpha 3 beta gamma 1.")
+        ['alpha', '3', 'beta', 'gamma', '1', '.']
+
+        >>> Text.words("alpha 3 beta gamma 1.")
+        ['alpha', '#', 'beta', 'gamma', '#', '#']
+
+        >>> Text.words("alpha 3 beta gamma 1.", pad=False)
+        ['alpha', 'beta', 'gamma']
+
+        >>> Text.words(["one example", "example number 2"], pad=True)
+        [['one', 'example'], ['example', 'number', '#']]
+
+        >>> Text.words(["one example", "example number 2"], pad=False)
+        [['one', 'example'], ['example', 'number']]
+
+        >>> try:
+        ...   Text.words([["alpha beta", "gamma"]])
+        ...   assert False
+        ... except ValueError:
+        ...   assert True
+
+        """
+        if isinstance(text, str):
+            return _extract_words(text, pad)
+        elif (
+            isinstance(text, list)
+            and all(isinstance(element, str) for element in text)
+        ):
+            return [_extract_words(element, pad) for element in text]
+        else:
+            raise ValueError(
+                f"Expected 'str' or 'List[str]' input, got '{type(text)}'"
+            )
+
+    @classmethod
+    def sentences(self, text: str | List[str]) -> List[str] | List[List[str]]:
+        """
+        If the input is a string, it splits it into a flat list of sentences
+        using NLTK's `sent_tokenize`.
+        If the input is a list of strings, it assumes each string is a full document
+        and splits each element into its sentences.
+        Therefore, in the latter case the return type is `List[List[str]]`, where the outer list has the same
+        length as the input collection.
+
+        Parameters
+        ----------
+        text : str | List[str]
+            The text (or collection of texts) to split into sentences.
+
+        Examples
+        --------
+        >>> text = "One sentence. Another sentence. What a great sentence! Is this a sentence?"
+        >>> Text.sentences(text)
+        ['One sentence.', 'Another sentence.', 'What a great sentence!', 'Is this a sentence?']
+        
+        >>> texts = [
+        ...   "One sentence. Another sentence.",
+        ...   "What a great sentence! Is this a sentence?"
+        ... ]
+        >>> Text.sentences(texts)
+        [['One sentence.', 'Another sentence.'], ['What a great sentence!', 'Is this a sentence?']]
+        """
+        if isinstance(text, str):
+            return splitter(text)
+        elif (
+            isinstance(text, list)
+            and all(isinstance(element, str) for element in text)
+        ):
+            return list(map(splitter, text))
+        else:
+            raise ValueError(
+                f"Expected 'str' or 'List[str]' input, got '{type(text)}'"
+            )
 
 
 if __name__ == '__main__':

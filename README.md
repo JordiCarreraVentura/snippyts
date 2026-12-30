@@ -38,7 +38,11 @@ Miscellaneous utility scripts and Python objects for agile development.
 | 26 | `snippyts.`<br>`__init__.`<br>`is_number` | Function that checks whether a string can be interpreted as a integer or a float. | **2025 AUG 1** | **2025 AUG 1** |
 | 27 | `snippyts.`<br>`__init__.`<br>`read_arg` | Function that reads command line arguments passed to a python script, then returns the corresponding value of the specified argument's name. | **2025 JUL 27** | **2025 JUL 27** |
 | 28 | `snippyts.`<br>`__init__.`<br>`read_args` | Function that reads all named command line arguments passed to a Python script (names are those starting with `-` or `--`), then saves their corresponding values into a namedtuple. <br><br>The argument names are converted into valid attribute names by stripping leading hyphens and replacing non-alpha-numeric characters with underscores. | **2025 JUL 27** | **2025 JUL 27** |
-| 29 | `snippyts.`<br>`cachionary.`<br>`Cachionary` | A class implementing a caching dictionary that persists data to disk in JSON or pickle format. On initialization, it loads existing data from the given file path; on program exit (via `atexit`), it serializes the dictionary back to disk. Supports standard dictionary operations (`in`, `[]` access, assignment). | **2026 Apr 09** | **2026 Apr 09** |
+| 29 | `snippyts.`<br>`cachionary.`<br>`Cachionary` | A class implementing a caching dictionary that persists data to disk in JSON or pickle format. On initialization, it loads existing data from the given file path; on program exit (via `atexit`), it serializes the dictionary back to disk. Supports standard dictionary operations (`in`, `[]` access, assignment). | **2026 APR 09** | **2026 APR 09** |
+| 30 | `snippyts.`<br>`__init__.`<br>`is_nothing` | Verifies that the input expresses no useful information or conveys zero actual information. This is defined as: an empty string, a zero value, a null string, a `numpy.NaN` value, an empty list, an empty set, an empty dictionary, or a Boolean value. | **2026 JUL 30** | **2026 JUL 30** |
+| 31 | `snippyts.`<br>`__init__.`<br>`timestamp` | Returns a standard-format string denoting a specific time: `YYYYMMDD` or `YYYYMMDD_HHMMSS`. Defaults to execution time but can be set through the `when` parameter. | **2026 JUL 30** | **2026 JUL 30** |
+| 32 | `snippyts.`<br>`__init__.`<br>`stripstring` | Returns a cleaned copy of the input string. The input is lowercased, Unicode-decoded into ASCII, stripped of leading and trailing non-alphanumeric characters, with remaining non-alphanumeric characters replaced by a single whitespace and sequences of two or more adjacent whitespaces collapsed into one. Each step can be toggled via its corresponding boolean parameter. | **2026 JUL 30** | **2026 JUL 30** |
+| 33 | `snippyts.`<br>`preprocessing.`<br>`Text` | A class providing class methods for natural language preprocessing using NLTK. Given a string (or a list of strings, each treated as a full document), `Text.tokens` splits it into tokens, `Text.words` keeps only the alphabetic tokens (optionally padding the rest with `#`), and `Text.sentences` splits it into sentences. | **2026 AUG 10** | **2026 AUG 10** |
 
 ### Deprecated
 
@@ -48,6 +52,32 @@ Miscellaneous utility scripts and Python objects for agile development.
 
 
 ## Change log
+
+### 2026 AUG
+
+**Functions**
+
+1. Adds `snippyts.__init__.is_nothing`, a function that verifies whether an input expresses no useful information (empty strings/collections, zero, `None`, `NaN`, or Boolean values).
+2. Adds `snippyts.__init__.timestamp`, a function returning a standard-format timestamp string (`YYYYMMDD` or `YYYYMMDD_HHMMSS`), defaulting to execution time.
+3. Adds `snippyts.__init__.stripstring`, a function that cleans an input string via lowercasing, ASCII transliteration, non-alphanumeric stripping, blank collapsing, and whitespace collapsing.
+
+**Text Preprocessing**
+
+1. Adds `snippyts.preprocessing.Text`, a class with class methods for tokenizing, word-extracting, and sentence-splitting strings (or collections of strings) using NLTK.
+
+**Documentation**
+
+1. Adds docstrings to all functions.
+
+**Testing**
+
+1. Adds tests for new features.
+2. Fixes failures in obsolete tests.
+
+**Fixes**
+
+1. Returns null instead of raising an exception.
+2. Cleans up code.
 
 ### 2026 APR
 
@@ -61,9 +91,6 @@ Miscellaneous utility scripts and Python objects for agile development.
 **Networking**
 
 1. Removed `gtml` function for scraping as most sites tend to block it and ends up not working unless more advanced authentication is implemented.
-
-
-### 2025 AUG
 
 **NLP & ML**
 
