@@ -1,8 +1,13 @@
 import os
 from pathlib import Path
 
+import pytest
+
 from src.snippyts import Cachionary
-from src.snippyts.cachionary import Cachionary as CachionaryFromModule
+from src.snippyts.cachionary import (
+    Cachionary as CachionaryFromModule,
+    UnsupportedFormatForPersistenceError,
+)
 
 PATH_TESTS_MODULE = Path(os.path.realpath(__file__))
 PATH_REPO = PATH_TESTS_MODULE.parent.parent
@@ -25,10 +30,10 @@ def test_public_imports():
 
 def test_param_format_false():
     try:
-        cnary = Cachionary(PATH_CACHIONARY_JSON, format="csv")
-    except Exception:
-        assert True
-    clear()
+        with pytest.raises(UnsupportedFormatForPersistenceError):
+            Cachionary(PATH_CACHIONARY_JSON, format="csv")
+    finally:
+        clear()
 
 def test_cachionary():
     path_test_cachionary = "cachionary_test.json"
