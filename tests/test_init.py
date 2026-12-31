@@ -29,6 +29,18 @@ def test_is_nothing_negative_atomic():
     assert INIT.is_nothing("afefe") == False
     assert INIT.is_nothing(np.array([1, 2, 3])) == False
 
+
+def test_is_nothing_nan_and_infinity():
+    assert INIT.is_nothing(float("nan")) is True
+    assert INIT.is_nothing(np.nan) is True
+    assert INIT.is_nothing(float("inf")) is False
+    assert INIT.is_nothing(float("-inf")) is False
+
+
+def test_is_nothing_whitespace_and_unsized_iterables():
+    assert INIT.is_nothing("   ") is True
+    assert INIT.is_nothing((x for x in [1, 2])) is False
+
 def test_timestamp_default_time_long_format():
     import time
     now = time.localtime()
@@ -72,3 +84,11 @@ def test_stripstring_collapse_blanks():
     assert INIT.stripstring("this  is   a    test") == "this is a test"
     assert INIT.stripstring("this--is--a--test") == "this is a test"
     assert INIT.stripstring("this..is.a.test") == "this is a test"
+
+
+def test_stripstring_empty_and_non_alphanumeric():
+    assert INIT.stripstring("") == ""
+    assert INIT.stripstring("!") == ""
+    assert INIT.stripstring(" . . .!") == ""
+    assert INIT.stripstring("321_ALPHA??_", blank_nonalpha=False) == "321_alpha"
+    assert INIT.stripstring("...") == ""
