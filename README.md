@@ -53,6 +53,15 @@ Miscellaneous utility scripts and Python objects for agile development.
 
 ## Change log
 
+### 2026 DEC
+
+**Fixes**
+
+1. Preserves the original exception cause and unpacks arguments when raising the wrapped exception in `snippyts.utilities.tryline`.
+2. Validates the persistence format eagerly in `snippyts.cachionary.Cachionary`, raising `UnsupportedFormatForPersistenceError` on initialization for unsupported formats.
+3. Handles empty and punctuation-only input in `snippyts.__init__.stripstring` without raising `IndexError`.
+4. Handles `NaN`, infinity, booleans, and unsized iterables in `snippyts.__init__.is_nothing`.
+
 ### 2026 AUG
 
 **Functions**
