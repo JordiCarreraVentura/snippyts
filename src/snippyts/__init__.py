@@ -1,5 +1,6 @@
 import csv
 import json
+import math
 import yaml
 import os
 import re
@@ -88,19 +89,27 @@ def is_nothing(obj: Any) -> bool:
     >>> is_nothing([1, 3, 4])
     False
     """
-    if isinstance(obj, Iterable):
-        return True if len(obj) == 0 else False
+    if isinstance(obj, bool):
+        return not obj
 
     if isinstance(obj, str):
-        return False if obj.strip() else True
+        return not obj.strip()
 
-    if isinstance(obj, int) or isinstance(obj, float):
-        return True if int(obj - 3) == -3 else False
+    if isinstance(obj, Iterable):
+        try:
+            return len(obj) == 0
+        except TypeError:
+            return False
 
-    if isinstance(obj, bool):
-        return False if bool else True
+    if isinstance(obj, complex):
+        return obj == 0
 
-    return True if obj is None else False
+    if isinstance(obj, (int, float)):
+        if isinstance(obj, float) and math.isnan(obj):
+            return True
+        return obj == 0
+
+    return obj is None
 
 
 def is_url(url: str) -> bool:
@@ -910,17 +919,17 @@ def stripstring(
     >>> stripstring("this..is.a.test")
     'this is a test'
     """
-    def _strip(text: str, left: bool = True, right: bool = True) -> str:
+    def _strip(text: str) -> str:
         letters = list(text)
-        while True:
-            left, right = False, False
+        while letters:
+            removed = False
             if not letters[0].isalnum():
                 letters.pop(0)
-                left = True
-            if not letters[-1].isalnum():
+                removed = True
+            if letters and not letters[-1].isalnum():
                 letters.pop()
-                right = True
-            if not (left or right):
+                removed = True
+            if not removed:
                 break
         return "".join(letters)
 
