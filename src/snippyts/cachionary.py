@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any, Iterable, List
 
 from . import (
-    tryline,
     from_json,
     from_pickle,
     to_json,
@@ -28,11 +27,10 @@ class Cachionary:
         path: str | Path,
         format: str = "json"         # SUPPORTED_FORMATS
     ) -> None:
-        tryline(
-            lambda x: x in SUPPORTED_FORMATS,
-            UnsupportedFormatForPersistenceError,
-            [format]
-        )
+        if format not in SUPPORTED_FORMATS:
+            raise UnsupportedFormatForPersistenceError(
+                f"got {format!r} but expected one of {SUPPORTED_FORMATS}"
+            )
         self.format = format
         self.new_keys = set([])
         self.path = Path(path).expanduser().resolve() if isinstance(path, str) else path

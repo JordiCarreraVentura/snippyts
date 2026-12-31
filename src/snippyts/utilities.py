@@ -140,5 +140,5 @@ def tryline(_call: Callable, exception: Exception, *args, **kwargs) -> Any:
     """
     try:
         return _call(*args, **kwargs)
-    except Exception:
-        raise exception(args)
+    except Exception as exc:
+        raise exception(*args) from exc
